@@ -3,3 +3,8 @@ npm-debug.log
 package-lock.json
 
 .env
+# prisma
+/prisma/prisma-postgresql/prisma-postgresql-client-types
+/prisma/prisma-mongodb/prisma-mongodb-client-types
+generate/prisma
+prisma/client-types

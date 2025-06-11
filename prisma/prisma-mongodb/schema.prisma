@@ -1,0 +1,20 @@
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../prisma-mongodb/prisma-mongodb-client-types"
+  previewFeatures = ["typedSql"]
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("PMG_DATABASE_URL")
+}
+
+model support {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  sendertype  String?
+  senderid    String?
+  senderemail String?
+  message     String?
+  room        String?
+  timestamp   DateTime
+}

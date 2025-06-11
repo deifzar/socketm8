@@ -1,0 +1,251 @@
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../prisma-postgresql/prisma-postgresql-client-types"
+  previewFeatures = ["typedSql"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PPG_DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cptm8domain {
+  name          String          @unique(map: "CPTM8_domain_name_unique") @db.VarChar(200)
+  companyname   String?         @db.VarChar(50)
+  enabled       Boolean         @default(true)
+  id            String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  cptm8hostname cptm8hostname[]
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8historyissue {
+  issue          Json
+  url            String
+  signature      String        @unique(map: "unique_issue_url") @db.VarChar(128)
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  endpointid     String        @db.Uuid
+  status         statustype    @default(U)
+  firsttimefound DateTime      @db.Timestamptz(6)
+  cptm8endpoint  cptm8endpoint @relation(fields: [endpointid], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_historyendpoint")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8hostname {
+  name              String              @unique(map: "CPTM8_hostname_name_unique") @db.VarChar(200)
+  foundfirsttime    DateTime            @db.Timestamptz(6)
+  live              Boolean?
+  enabled           Boolean             @default(true)
+  domainid          String              @db.Uuid
+  id                String              @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  cptm8endpoint     cptm8endpoint[]
+  cptm8domain       cptm8domain         @relation(fields: [domainid], references: [id], onDelete: Cascade, map: "fk_domainid")
+  cptm8hostnameinfo cptm8hostnameinfo[]
+  cptm8service      cptm8service[]
+
+  @@index([name], map: "CPTM8_hostname_name_6214bbf5_like")
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8service {
+  protocol      String        @db.VarChar(10)
+  service       String?       @db.VarChar(30)
+  port          Int
+  tls           Boolean?
+  live          Boolean
+  ipaddress     String?       @db.VarChar(255)
+  id            String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  hostnameid    String        @db.Uuid
+  cptm8hostname cptm8hostname @relation(fields: [hostnameid], references: [id], onDelete: Cascade, map: "FK_service")
+
+  @@unique([protocol, port, ipaddress, hostnameid], map: "unique_service")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8endpoint {
+  endpoint           String               @unique(map: "unique_endpoint") @db.VarChar(255)
+  live               Boolean?
+  hostnameid         String               @db.Uuid
+  id                 String               @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  cptm8hostname      cptm8hostname        @relation(fields: [hostnameid], references: [id], onDelete: Cascade, map: "FK_httpendpoint")
+  cptm8historyissue  cptm8historyissue[]
+  cptm8vulnerability cptm8vulnerability[]
+}
+
+model cptm8riskconsequence {
+  name               String               @db.VarChar(20)
+  id                 BigInt               @id
+  cptm8vulnerability cptm8vulnerability[]
+}
+
+model cptm8risklevel {
+  name               String               @db.VarChar(20)
+  id                 BigInt               @id
+  cptm8vulnerability cptm8vulnerability[]
+}
+
+model cptm8risklikelihood {
+  name               String               @db.VarChar(20)
+  id                 BigInt               @id
+  cptm8vulnerability cptm8vulnerability[]
+}
+
+model cptm8riskstrategy {
+  name               String               @db.VarChar(20)
+  id                 BigInt               @id
+  cptm8vulnerability cptm8vulnerability[]
+}
+
+model cptm8user {
+  name   String   @db.VarChar(50)
+  id     String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email  String?  @db.VarChar(50)
+  report Boolean? @default(false)
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8vulnerability {
+  title                 String               @db.VarChar(100)
+  foundfirsttime        DateTime             @db.Timestamptz(6)
+  definition            Json?
+  location              Json?
+  description           Json?
+  impact                Json?
+  reproductionsteps     Json?
+  mitigation            Json?
+  endpointid            String               @db.Uuid
+  id                    String               @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  risklevel             BigInt
+  riskconsequence       BigInt
+  risklikelihood        BigInt
+  riskstrategy          BigInt
+  definitionhtml        String?
+  locationhtml          String?
+  descriptionhtml       String?
+  impacthtml            String?
+  reproductionstepshtml String?
+  mitigationhtml        String?
+  riskowner             String?
+  cptm8riskconsequence  cptm8riskconsequence @relation(fields: [riskconsequence], references: [id], onDelete: NoAction, map: "fk_riskconsequence")
+  cptm8risklevel        cptm8risklevel       @relation(fields: [risklevel], references: [id], onDelete: NoAction, map: "fk_risklevel")
+  cptm8risklikelihood   cptm8risklikelihood  @relation(fields: [risklikelihood], references: [id], onDelete: NoAction, map: "fk_risklikelihood")
+  user                  User?                @relation(fields: [riskowner], references: [id], map: "fk_riskowner")
+  cptm8riskstrategy     cptm8riskstrategy    @relation(fields: [riskstrategy], references: [id], onDelete: NoAction, map: "fk_riskstrategy")
+  cptm8endpoint         cptm8endpoint        @relation(fields: [endpointid], references: [id], onDelete: Cascade, map: "fk_endpoint")
+
+  @@unique([title, endpointid], map: "unique_vulnerability")
+}
+
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8hostnameinfo {
+  id            String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  software      String[]
+  notes         String?
+  hostnameid    String        @db.Uuid
+  port          Int
+  protocol      String        @db.VarChar(10)
+  cptm8hostname cptm8hostname @relation(fields: [hostnameid], references: [id], onDelete: Cascade, map: "fk_hostnameidinfo")
+
+  @@unique([hostnameid, port, protocol], map: "unique_hostnameinfo")
+}
+
+model cptm8report {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  nvul      Int
+  ndomain   Int
+  nhostname Int
+  nservice  Int
+  ntech     Int
+  release   DateTime @db.Timestamptz(6)
+  link      String   @db.VarChar(800)
+  ncritical Int
+  nhigh     Int
+  nmedium   Int
+  nlow      Int
+  ninfo     Int
+}
+
+model User {
+  id                 String               @id @default(dbgenerated("uuid_generate_v4()"))
+  name               String
+  email              String               @unique
+  password           String?
+  emailVerified      DateTime?
+  image              String?
+  role               usertype             @default(admin)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  jobtitle           String?
+  phone              String?
+  bio                String?
+  report             Boolean              @default(false)
+  accounts           Account[]
+  cptm8vulnerability cptm8vulnerability[]
+
+  @@map("user")
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@map("account")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+  @@map("verificationtoken")
+}
+
+model cptm8generalscansettings {
+  settings Json
+  id       String @id(map: "generalscansettings_pkey") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+}
+
+model cptm8notificationschedulingsettings {
+  id       String @id(map: "emailschedulingsettings_pkey") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  settings Json
+}
+
+model cptm8reportschedulingsettings {
+  settings Json
+  id       String @id(map: "reportschedulingsettings_pkey") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+}
+
+enum statustype {
+  U
+  V
+  I
+  FP
+  R
+}
+
+enum usertype {
+  admin
+  user
+}
+
+enum timebasetype {
+  weekly
+  monthly
+  yearly
+}
