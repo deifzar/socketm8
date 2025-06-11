@@ -3,8 +3,6 @@ import express, { CookieOptions, Express, Request, Response } from "express";
 import "dotenv/config";
 import cors from "cors";
 import { Server } from "socket.io";
-import { createAdapter } from "@socket.io/mongo-adapter";
-import InitMongoAdapter from "./lib/mongodb.config";
 import { type chatmessage, type user, sendertype } from "./lib/types";
 import { saveMessage } from "./lib/action";
 
