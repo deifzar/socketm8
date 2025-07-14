@@ -1,10 +1,8 @@
 // Import required modules and packages
-import express, { CookieOptions, Express, Request, Response } from "express";
+import express, { Express, Request, Response } from "express";
 import "dotenv/config";
 import cors from "cors";
-import { Server } from "socket.io";
-import { type chatmessage, type user, sendertype } from "./lib/types";
-import { saveMessage } from "./lib/action";
+import { SocketIOServer } from "./lib/socket/SocketIOServer";
 
 // Define the port for the server to listen on
 const PORT = process.env.PORT || 4000;
@@ -18,85 +16,43 @@ app.use(cors()); // Enable Cross-Origin Resource Sharing (CORS)
 
 // Define a simple route to test if the server is running
 app.get("/", (req: Request, res: Response) => {
-  res.send("Welcome to SocketioM8");
+  res.send("Welcome to SocketM8 - Real-time Communication Server");
+});
+
+// Health check endpoint
+app.get("/health", (req: Request, res: Response) => {
+  res.status(200).json({
+    status: "healthy",
+    timestamp: new Date().toISOString(),
+    service: "SocketM8",
+  });
+});
+
+// Get connected users endpoint (for debugging/monitoring)
+app.get("/connected-users", async (req: Request, res: Response) => {
+  try {
+    const users = await socketIOServer.getConnectedUsers();
+    res.status(200).json({
+      connectedUsers: Object.keys(users).length,
+      users: users,
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: "Failed to fetch connected users",
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
 });
 
 // Start the Express server and listen on the specified port
 const server = app.listen(PORT, () => {
-  console.log(`SocketioM8 server started at ${PORT}`);
+  console.log(`SocketM8 server started at port ${PORT}`);
 });
 
-// Create a Socket.io server instance and configure it
-const io = new Server(server, {
-  pingTimeout: 60000, // Set a ping timeout for socket connections
-  cors: {
-    origin: CORS, // Allow connections from specific locations
-    methods: ["GET", "POST"],
-    // allowedHeaders: ["my-custom-header"],
-    credentials: true,
-  },
-});
+// Initialize Socket.IO server with the HTTP server and CORS configuration
+const socketIOServer = new SocketIOServer(server, CORS);
 
-// Handle incoming socket connections
-io.on("connection", (socket) => {
-  // This event is triggered when a client connects to the server using Socket.io.
-  // You can think of a socket as a connection between the client and server.
-  //   console.log(`User connected: ${socket.id}`);
-  //   Handle 'join-room'
-  socket.on(
-    "join-room",
-    ({ room, input }: { room: string; input: chatmessage }) => {
-      // When a client wants to join a specific room, this event is triggered.
-      // The client is added to the room, and they can now send and receive messages within that room.
-      // should we check if the user exists in the PG DB?
-      if (input.room && input.senderid && input.senderemail != undefined) {
-        socket.join(room);
+// Handle connection errors
+socketIOServer.handleConnectionError();
 
-        console.log(
-          `${socket.id} - User with ID: '${input.senderid}' and email '${input.senderemail}' joined room '${room}'`
-        );
-        socket
-          .to(room)
-          .emit("user_joined", `'${input.senderemail}' joined the chat`);
-      }
-    }
-  );
-
-  socket.on(
-    "messageserver",
-    ({ room, input }: { room: string; input: chatmessage }) => {
-      saveMessage(input).then((state) => {
-        if (state.success) {
-          // send message to client
-          socket.to(socket.id).emit("messageclient", input);
-          socket.to(room).emit("messageclient", input);
-          console.log(
-            `Message to room '${room}' from ${input.senderemail}: ${input.message}`
-          );
-        } else {
-          console.log(state.message);
-          console.log(state.errors);
-        }
-      });
-    }
-  );
-
-  socket.on("disconnecting", () => {
-    console.log(`User disconnecting ${socket.id}`);
-    const rooms = socket.rooms;
-    rooms.delete(socket.id);
-    socket.emit("user_left", rooms);
-  });
-
-  socket.on("disconnect", () => {
-    console.log(`User disconnected ${socket.id}`);
-  });
-});
-
-io.engine.on("connection_error", (err) => {
-  console.log("connection abnormally closed:'" + err.code + "'/" + err.message);
-  // console.log(err.req); // the request object
-  // console.log(err.code); // the error code, for example 1
-  // console.log(err.message); // the error message, for example "Session ID unknown"
-  // console.log(err.context); // some additional error context
-});
+console.log("SocketM8 initialization complete - ready for connections");

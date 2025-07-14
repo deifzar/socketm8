@@ -181,7 +181,9 @@ model User {
   phone              String?
   bio                String?
   report             Boolean              @default(false)
+  colour             Int                  @default(autoincrement()) @db.SmallInt
   accounts           Account[]
+  cptm8notifications cptm8notifications[]
   cptm8vulnerability cptm8vulnerability[]
 
   @@map("user")
@@ -231,6 +233,19 @@ model cptm8reportschedulingsettings {
   id       String @id(map: "reportschedulingsettings_pkey") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
 }
 
+/// This model has constraints using non-default deferring rules and requires additional setup for migrations. Visit https://pris.ly/d/constraint-deferring for more info.
+model cptm8notifications {
+  id         String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userid     String?
+  message    String
+  metadata   Json?
+  read       Boolean          @default(false)
+  created_at DateTime         @db.Timestamptz(6)
+  userrole   usertype?
+  type       notificationtype
+  user       User?            @relation(fields: [userid], references: [id], onDelete: Cascade, map: "fk_notifications_userid")
+}
+
 enum statustype {
   U
   V
@@ -248,4 +263,11 @@ enum timebasetype {
   weekly
   monthly
   yearly
+}
+
+enum notificationtype {
+  message
+  security
+  system_error
+  system_warning
 }

@@ -10,11 +10,16 @@ datasource db {
 }
 
 model support {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
-  sendertype  String?
-  senderid    String?
-  senderemail String?
-  message     String?
-  room        String?
-  timestamp   DateTime
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  room         String
+  sendersystem Boolean?
+  senderid     String
+  sendername   String
+  senderemail  String
+  senderrole   String
+  senderimage  String?
+  sendercolour Int
+  relativepath String
+  message      String
+  timestamp    DateTime
 }
