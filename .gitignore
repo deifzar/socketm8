@@ -8,3 +8,8 @@ package-lock.json
 /prisma/prisma-mongodb/prisma-mongodb-client-types
 generate/prisma
 prisma/client-types
+
+# emailtemplates folder
+src/emailtemplates/*
+# exception to the rule
+src/!tmp/.gitkeep
