@@ -8,3 +8,15 @@ package-lock.json
 /prisma/prisma-mongodb/prisma-mongodb-client-types
 generate/prisma
 prisma/client-types
+
+# AI
+CLAUDE.md
+
+# local env files
+/.env*.local
+/.env
+
+# emailtemplates folder
+src/emailtemplates/*
+# exception to the rule
+src/!emailtemplates/.gitkeep
