@@ -56,3 +56,44 @@ const socketIOServer = new SocketIOServer(server, CORS);
 socketIOServer.handleConnectionError();
 
 console.log("SocketM8 initialization complete - ready for connections");
+
+// Graceful shutdown handling
+const gracefulShutdown = async (signal: string) => {
+  console.log(`Received ${signal}, shutting down gracefully...`);
+  
+  try {
+    // Close Socket.IO server
+    await socketIOServer.shutdown();
+    console.log("Socket.IO server closed");
+    
+    // Close HTTP server
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        console.log("HTTP server closed");
+        resolve();
+      });
+    });
+    
+    console.log("Graceful shutdown complete");
+    process.exit(0);
+  } catch (error) {
+    console.error("Error during graceful shutdown:", error);
+    process.exit(1);
+  }
+};
+
+// Handle different shutdown signals
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGQUIT', () => gracefulShutdown('SIGQUIT'));
+
+// Handle uncaught exceptions
+process.on('uncaughtException', (error) => {
+  console.error('Uncaught Exception:', error);
+  gracefulShutdown('uncaughtException');
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+  gracefulShutdown('unhandledRejection');
+});

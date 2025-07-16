@@ -38,7 +38,6 @@ export async function saveMessage(input: chatmessage) {
       message: "",
     };
   } catch (error) {
-    console.log(error);
     return {
       success: false,
       errors: [error],
@@ -76,11 +75,35 @@ export async function createNotification(input: notification) {
       message: "",
     };
   } catch (error) {
-    console.log(error);
     return {
       success: false,
       errors: [error],
       message: "Database Error: Failed to create notification",
+    };
+  }
+}
+
+export async function updateNotificationDateById(id: string) {
+  try {
+    const data: notification =
+      await postgresqlDBPrismaClient.cptm8notifications.update({
+        data: {
+          created_at: new Date().toISOString(),
+        },
+        where: {
+          id,
+        },
+      });
+    return {
+      success: true,
+      errors: [],
+      message: data,
+    };
+  } catch (error) {
+    return {
+      success: false,
+      errors: [error],
+      message: "Database Error: Failed to update notification `created_at`",
     };
   }
 }

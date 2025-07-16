@@ -7,7 +7,10 @@ import type {
   roletypeenum,
 } from "./types";
 import { UserSchema } from "./zod";
-import { fetchNonReadNotificationsInChatRoomByUserRole } from "../../prisma/prisma-postgresql/prisma-postgresql-client-types/sql";
+import {
+  fetchNonReadNotificationsInChatRoomByUserRole,
+  fetchNonReadMentionsInChatRoomBetweenUserIdAndSenderId,
+} from "../../prisma/prisma-postgresql/prisma-postgresql-client-types/sql";
 
 // Recommended Retention Policy
 // For a security monitoring application:
@@ -17,10 +20,14 @@ import { fetchNonReadNotificationsInChatRoomByUserRole } from "../../prisma/pris
 // Maximum per user: 100 notifications -> Postgresql Trigger trigger_cleanup_cptm8notifications()
 // Critical notifications: Consider longer retention (1 year) for compliance
 
-export async function cleanUpNotificationsByUserId(userid: string) {
+export async function cleanUpRoleAndUserNotifications(
+  userid: string,
+  userrole: "user" | "admin"
+) {
   try {
     const validatedFields = UserSchema.safeParse({
       userid,
+      userrole,
     });
     if (!validatedFields.success) {
       return {
@@ -34,12 +41,17 @@ export async function cleanUpNotificationsByUserId(userid: string) {
     d1.setMonth(d1.getMonth() - 1);
     await postgresqlDBPrismaClient.cptm8notifications.deleteMany({
       where: {
-        userid,
-        AND: [
+        read: true,
+        created_at: {
+          lt: d1,
+        },
+        OR: [
           {
-            read: true,
-            created_at: {
-              lt: d1,
+            userid: {
+              equals: validatedFields.data.userid,
+            },
+            userrole: {
+              equals: validatedFields.data.userrole,
             },
           },
         ],
@@ -50,12 +62,17 @@ export async function cleanUpNotificationsByUserId(userid: string) {
     d6.setMonth(d6.getMonth() - 6);
     await postgresqlDBPrismaClient.cptm8notifications.deleteMany({
       where: {
-        userid,
-        AND: [
+        read: false,
+        created_at: {
+          lt: d6,
+        },
+        OR: [
           {
-            read: false,
-            created_at: {
-              lt: d6,
+            userid: {
+              equals: validatedFields.data.userid,
+            },
+            userrole: {
+              equals: validatedFields.data.userrole,
             },
           },
         ],
@@ -72,50 +89,15 @@ export async function cleanUpNotificationsByUserId(userid: string) {
   }
 }
 
-export async function fetchNotificationsByUserId(userid: string) {
-  try {
-    const validatedFields = UserSchema.safeParse({
-      userid,
-    });
-    if (!validatedFields.success) {
-      return {
-        success: false,
-        errors: validatedFields.error.flatten().fieldErrors,
-        message: "Database parse error: Failed to fetch notifications",
-      };
-    }
-    const data = await postgresqlDBPrismaClient.cptm8notifications.findMany({
-      select: {
-        id: true,
-        userid: true,
-        userrole: true,
-        type: true,
-        message: true,
-        metadata: true,
-        read: true,
-        created_at: true,
-      },
-      where: {
-        userid,
-      },
-    });
-    return {
-      success: true,
-      errors: [],
-      message: data,
-    };
-  } catch (error) {
-    throw new Error("failed to fetch notifications: " + error);
-  }
-}
-
-export async function fetchNotificationsByTypeAndUserId(
+export async function fetchRoleAndUserNotificationsByType(
   type: notificationeventtype,
+  userrole: "user" | "admin",
   userid: string
 ) {
   try {
     const validatedFields = UserSchema.safeParse({
       userid,
+      userrole,
     });
     if (!validatedFields.success) {
       return {
@@ -124,26 +106,33 @@ export async function fetchNotificationsByTypeAndUserId(
         message: "Database parse error: Failed to fetch notifications",
       };
     }
-    const data = await postgresqlDBPrismaClient.cptm8notifications.findMany({
-      select: {
-        id: true,
-        userid: true,
-        userrole: true,
-        type: true,
-        message: true,
-        metadata: true,
-        read: true,
-        created_at: true,
-      },
-      where: {
-        type,
-        AND: [
-          {
-            userid,
-          },
-        ],
-      },
-    });
+    const data: notification[] =
+      await postgresqlDBPrismaClient.cptm8notifications.findMany({
+        select: {
+          id: true,
+          userid: true,
+          userrole: true,
+          type: true,
+          message: true,
+          metadata: true,
+          read: true,
+          created_at: true,
+        },
+        where: {
+          type: type,
+          OR: [
+            {
+              userid: validatedFields.data.userid,
+            },
+            {
+              userrole: validatedFields.data.userrole,
+            },
+          ],
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+      });
     return {
       success: true,
       errors: [],
@@ -154,15 +143,36 @@ export async function fetchNotificationsByTypeAndUserId(
   }
 }
 
+export async function fetchNonReadUserMentionsInChatRoomBetweenUserIdAndSenderId(
+  userid: string,
+  senderid: string,
+  room: string
+) {
+  try {
+    const data: notification[] = await postgresqlDBPrismaClient.$queryRawTyped(
+      fetchNonReadMentionsInChatRoomBetweenUserIdAndSenderId(
+        userid,
+        senderid,
+        room
+      )
+    );
+    return data;
+  } catch (error) {
+    throw new Error(
+      "failed to fetch non read mentions in chat room for user and sender id: " +
+        error
+    );
+  }
+}
+
 export async function existNonReadNotificationsInChatRoomForUserRole(
-  room: string,
-  userrole: roletypeenum
+  userrole: roletypeenum,
+  room: string
 ) {
   try {
     const data = await postgresqlDBPrismaClient.$queryRawTyped(
-      fetchNonReadNotificationsInChatRoomByUserRole(room, userrole)
+      fetchNonReadNotificationsInChatRoomByUserRole(userrole, room)
     );
-    console.log(data);
     if (data.length > 0) {
       return true;
     }
@@ -177,16 +187,17 @@ export async function existNonReadNotificationsInChatRoomForUserRole(
 
 export async function createNotification(notification: notification) {
   try {
-    const result = await postgresqlDBPrismaClient.cptm8notifications.create({
-      data: {
-        message: notification.message,
-        userid: notification.userid,
-        userrole: notification.userrole,
-        type: notification.type,
-        metadata: JSON.parse(JSON.stringify(notification.metadata)),
-        created_at: new Date().toISOString(),
-      },
-    });
+    const result: notification =
+      await postgresqlDBPrismaClient.cptm8notifications.create({
+        data: {
+          message: notification.message,
+          userid: notification.userid,
+          userrole: notification.userrole,
+          type: notification.type,
+          metadata: JSON.parse(JSON.stringify(notification.metadata)),
+          created_at: new Date().toISOString(),
+        },
+      });
     return result;
   } catch (error) {
     throw new Error("failed to create notification: " + error);

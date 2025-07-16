@@ -9,6 +9,7 @@ import {
 } from "../types";
 import {
   createNotification,
+  fetchRoleAndUserNotificationsByType,
   fetchUserById,
   fetchUsersByRole,
   fetchUsers,
@@ -121,26 +122,40 @@ const handleAppNotification = async (
     const notification = await createNotification(payload);
 
     const toastdata: notification_toast = {
-      type: payload.type,
-      message: payload.message,
-      severity: payload.metadata.severity,
-      userid: payload.userid,
-      userrole: payload.userrole,
-      relativepath: payload.metadata.relativepath,
+      type: notification.type as notificationeventtype,
+      message: notification.message,
+      severity: notification.metadata.severity,
+      userid: notification.userid,
+      userrole: notification.userrole,
+      relativepath: notification.metadata.relativepath,
       timestamp: notification.created_at,
     };
 
     // Emit socket notification if Socket.IO server is available
     if (io && notification) {
       // chat mentions
-      if (payload.userid) {
+      if (notification.userid) {
         // Emit to specific user's room
-        io.to(payload.userid).emit("toast-notification", toastdata);
-        console.log(`Sending App notification to user: ${payload.userid}`);
+        io.to(`user:${notification.userid}`).emit(
+          "toast-notification",
+          toastdata
+        );
+        io.to(`user:${notification.userid}`).emit(
+          `notification-${notification.type}-append`,
+          notification
+        );
+        console.log(`Sending App notification to user: ${notification.userid}`);
       }
       // chat messages
-      else if (payload.userrole) {
-        io.to(payload.userrole).emit("toast-notification", toastdata);
+      else if (notification.userrole) {
+        io.to(`role:${notification.userrole}`).emit(
+          "toast-notification",
+          toastdata
+        );
+        io.to(`role:${notification.userrole}`).emit(
+          `notification-${notification.type}-append`,
+          notification
+        );
         console.log(
           `Sending App notification to all users with role: ${payload.userrole}`
         );
@@ -148,6 +163,7 @@ const handleAppNotification = async (
         // Broadcast to all connected users
         // Maybe due to a security event
         io.emit("toast-notification", toastdata);
+        io.emit(`notification-${notification.type}-append`, notification);
         console.log(`Sending App notification to all users`);
       }
     }
@@ -278,8 +294,11 @@ const handleEmailNotification = async (
 //   }
 // };
 
+let globalConsumer: TopicConsumer | null = null;
+
 export async function runConsumer(io?: Server) {
   const consumer = new TopicConsumer();
+  globalConsumer = consumer;
 
   try {
     await consumer.connect();
@@ -306,17 +325,20 @@ export async function runConsumer(io?: Server) {
     // );
 
     console.log("All consumers are running and waiting for messages...");
-
-    // Keep the process running
-    process.on("SIGINT", async () => {
-      console.log("Shutting down consumer...");
-      await consumer.close();
-      process.exit(0);
-    });
   } catch (error) {
     console.error("Failed to run RabbitMQ consumer:", error);
     await consumer.close();
-    process.exit(1);
+    globalConsumer = null;
+    throw error;
+  }
+}
+
+export async function shutdownConsumer(): Promise<void> {
+  if (globalConsumer) {
+    console.log("Shutting down RabbitMQ consumer...");
+    await globalConsumer.close();
+    globalConsumer = null;
+    console.log("RabbitMQ consumer shut down complete");
   }
 }
 

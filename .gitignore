@@ -9,6 +9,9 @@ package-lock.json
 generate/prisma
 prisma/client-types
 
+# AI
+CLAUDE.md
+
 # emailtemplates folder
 src/emailtemplates/*
 # exception to the rule
