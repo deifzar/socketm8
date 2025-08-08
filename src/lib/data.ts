@@ -1,11 +1,5 @@
-import { InputJsonObject } from "../../prisma/prisma-mongodb/prisma-mongodb-client-types/runtime/library";
 import { postgresqlDBPrismaClient } from "../prisma-postgresql-db";
-import {
-  user,
-  notificationeventtype,
-  notification,
-  roletypeenum,
-} from "./types";
+import { notificationeventtype, notification, roletypeenum } from "./types";
 import { UserSchema } from "./zod";
 import {
   fetchNonReadNotificationsInChatRoomByUserRole,
@@ -37,7 +31,7 @@ export async function cleanUpRoleAndUserNotifications(
       };
     }
     // clean up read notifications older than 1 month
-    var d1 = new Date();
+    const d1 = new Date();
     d1.setMonth(d1.getMonth() - 1);
     await postgresqlDBPrismaClient.cptm8notifications.deleteMany({
       where: {
@@ -58,7 +52,7 @@ export async function cleanUpRoleAndUserNotifications(
       },
     });
     // clean up unread notifications older than 6 months
-    var d6 = new Date();
+    const d6 = new Date();
     d6.setMonth(d6.getMonth() - 6);
     await postgresqlDBPrismaClient.cptm8notifications.deleteMany({
       where: {

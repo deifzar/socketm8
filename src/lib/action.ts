@@ -1,5 +1,3 @@
-import { InputJsonValue } from "@prisma/client/runtime/library";
-import { Prisma } from "../../prisma/prisma-postgresql/prisma-postgresql-client-types";
 import { MongoDBPrismaClient } from "../prisma-mongo-db";
 import { postgresqlDBPrismaClient } from "../prisma-postgresql-db";
 import type { chatmessage, notification } from "./types";

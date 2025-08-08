@@ -1,8 +1,4 @@
-import {
-  AuthenticatedSocket,
-  notification,
-  notificationeventtype,
-} from "../../types";
+import { AuthenticatedSocket } from "../../types";
 import {
   cleanUpRoleAndUserNotifications,
   fetchMessagesByRoleAndUser,
