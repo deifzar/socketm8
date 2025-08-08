@@ -1,6 +1,13 @@
 // Import required modules and packages
 import express, { Express, Request, Response } from "express";
-import "dotenv/config";
+import dotenv from "dotenv";
+
+// Load environment-specific .env file
+const envFile =
+  process.env.NODE_ENV === "production"
+    ? ".env.production"
+    : ".env.development";
+dotenv.config({ path: envFile });
 import cors from "cors";
 import { SocketIOServer } from "./lib/socket/SocketIOServer";
 
@@ -60,12 +67,12 @@ console.log("SocketM8 initialization complete - ready for connections");
 // Graceful shutdown handling
 const gracefulShutdown = async (signal: string) => {
   console.log(`Received ${signal}, shutting down gracefully...`);
-  
+
   try {
     // Close Socket.IO server
     await socketIOServer.shutdown();
     console.log("Socket.IO server closed");
-    
+
     // Close HTTP server
     await new Promise<void>((resolve) => {
       server.close(() => {
@@ -73,7 +80,7 @@ const gracefulShutdown = async (signal: string) => {
         resolve();
       });
     });
-    
+
     console.log("Graceful shutdown complete");
     process.exit(0);
   } catch (error) {
@@ -83,17 +90,17 @@ const gracefulShutdown = async (signal: string) => {
 };
 
 // Handle different shutdown signals
-process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
-process.on('SIGINT', () => gracefulShutdown('SIGINT'));
-process.on('SIGQUIT', () => gracefulShutdown('SIGQUIT'));
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+process.on("SIGQUIT", () => gracefulShutdown("SIGQUIT"));
 
 // Handle uncaught exceptions
-process.on('uncaughtException', (error) => {
-  console.error('Uncaught Exception:', error);
-  gracefulShutdown('uncaughtException');
+process.on("uncaughtException", (error) => {
+  console.error("Uncaught Exception:", error);
+  gracefulShutdown("uncaughtException");
 });
 
-process.on('unhandledRejection', (reason, promise) => {
-  console.error('Unhandled Rejection at:', promise, 'reason:', reason);
-  gracefulShutdown('unhandledRejection');
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("Unhandled Rejection at:", promise, "reason:", reason);
+  gracefulShutdown("unhandledRejection");
 });

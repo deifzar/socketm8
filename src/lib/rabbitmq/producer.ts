@@ -1,5 +1,5 @@
 import amqp from "amqplib";
-import "dotenv/config";
+
 import {
   TopicMQMessage,
   chatmessage,
