@@ -7,6 +7,7 @@ package-lock.json
 # Environment files (all variants)
 .env*
 !.env.example
+!.env.NODE_ENV.example
 
 # prisma
 /prisma/prisma-postgresql/prisma-postgresql-client-types
@@ -38,15 +39,3 @@ logs/
 # OS files
 .DS_Store
 Thumbs.db
-
-# AI
-CLAUDE.md
-
-# local env files
-/.env*.local
-/.env
-
-# emailtemplates folder
-src/emailtemplates/*
-# exception to the rule
-src/!emailtemplates/.gitkeep
