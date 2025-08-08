@@ -5,7 +5,8 @@ import {
 } from "../../types";
 import {
   cleanUpRoleAndUserNotifications,
-  fetchRoleAndUserNotificationsByType,
+  fetchMessagesByRoleAndUser,
+  fetchEventsByRoleAndUser,
 } from "../../data";
 import { NotificationHelper } from "../../utils/NotificationHelper";
 
@@ -26,13 +27,11 @@ export class DashboardHandler {
             socket.userData.role
           );
           if (clean.success) {
-            const notifsecurity = await fetchRoleAndUserNotificationsByType(
-              notificationeventtype.security,
+            const notifsecurity = await fetchEventsByRoleAndUser(
               socket.userData.role,
               socket.userData.id
             );
-            const notifmessage = await fetchRoleAndUserNotificationsByType(
-              notificationeventtype.message,
+            const notifmessage = await fetchMessagesByRoleAndUser(
               socket.userData.role,
               socket.userData.id
             );

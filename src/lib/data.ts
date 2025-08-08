@@ -1,6 +1,6 @@
 import { InputJsonObject } from "../../prisma/prisma-mongodb/prisma-mongodb-client-types/runtime/library";
 import { postgresqlDBPrismaClient } from "../prisma-postgresql-db";
-import type {
+import {
   user,
   notificationeventtype,
   notification,
@@ -89,8 +89,7 @@ export async function cleanUpRoleAndUserNotifications(
   }
 }
 
-export async function fetchRoleAndUserNotificationsByType(
-  type: notificationeventtype,
+export async function fetchMessagesByRoleAndUser(
   userrole: "user" | "admin",
   userid: string
 ) {
@@ -103,7 +102,10 @@ export async function fetchRoleAndUserNotificationsByType(
       return {
         success: false,
         errors: validatedFields.error.flatten().fieldErrors,
-        message: "Database parse error: Failed to fetch notifications",
+        message:
+          "Database parse error: Failed to fetch 'messages' notifications for `" +
+          userrole +
+          "'",
       };
     }
     const data: notification[] =
@@ -119,7 +121,63 @@ export async function fetchRoleAndUserNotificationsByType(
           created_at: true,
         },
         where: {
-          type: type,
+          type: notificationeventtype.message,
+          OR: [
+            {
+              userid: validatedFields.data.userid,
+            },
+            {
+              userrole: validatedFields.data.userrole,
+            },
+          ],
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+      });
+    return {
+      success: true,
+      errors: [],
+      message: data,
+    };
+  } catch (error) {
+    throw new Error("failed to fetch 'messages' notifications: " + error);
+  }
+}
+
+// These are all the event including security, warning and error
+export async function fetchEventsByRoleAndUser(
+  userrole: "user" | "admin",
+  userid: string
+) {
+  try {
+    const validatedFields = UserSchema.safeParse({
+      userid,
+      userrole,
+    });
+    if (!validatedFields.success) {
+      return {
+        success: false,
+        errors: validatedFields.error.flatten().fieldErrors,
+        message: "Database parse error: Failed to fetch 'events' notifications",
+      };
+    }
+    const data: notification[] =
+      await postgresqlDBPrismaClient.cptm8notifications.findMany({
+        select: {
+          id: true,
+          userid: true,
+          userrole: true,
+          type: true,
+          message: true,
+          metadata: true,
+          read: true,
+          created_at: true,
+        },
+        where: {
+          type: {
+            not: notificationeventtype.message,
+          },
           OR: [
             {
               userid: validatedFields.data.userid,

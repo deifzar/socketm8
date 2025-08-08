@@ -9,7 +9,6 @@ import {
 } from "../types";
 import {
   createNotification,
-  fetchRoleAndUserNotificationsByType,
   fetchUserById,
   fetchUsersByRole,
   fetchUsers,
@@ -270,7 +269,7 @@ const handleEmailNotification = async (
 //     case "critical":
 //       console.log("🚨 CRITICAL SECURITY EVENT - Immediate action required!");
 //       // Trigger immediate alerts, notifications to security team
-//       break;
+//       break;message
 //     case "high":
 //       console.log("⚠️ HIGH PRIORITY SECURITY EVENT - Action required");
 //       // Add to high priority queue, notify security team

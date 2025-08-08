@@ -18,7 +18,7 @@ export const UserSchema = z.object({
   userrole: z.enum([roletypeenum.admin, roletypeenum.user]),
 });
 
-const URIPATH = "^(\/[a-z0-9_\\-\\.]+)+$";
+const URIPATH = "^(\/[a-z0-9_\\-\\.#]+)+$";
 const RELATIVEPATH = "^(?!https?:\/\/)[\w\/\-_.~]+$";
 
 export const MessageSchema = z
