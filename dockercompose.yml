@@ -1,0 +1,18 @@
+version: "3.8"
+services:
+  socketm8:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      - NODE_ENV=production
+      - PORT=4000
+    env_file:
+      - .env.production
+    depends_on:
+      - postgres
+      - mongodb
+      - rabbitmq
+    restart: unless-stopped
+    networks:
+      - socketm8-network
