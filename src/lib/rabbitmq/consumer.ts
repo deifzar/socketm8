@@ -1,5 +1,6 @@
 import amqp from "amqplib";
-import "dotenv/config";
+import dotenv from "dotenv";
+
 import { Server } from "socket.io";
 import {
   user,

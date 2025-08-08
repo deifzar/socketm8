@@ -7,6 +7,7 @@ package-lock.json
 # Environment files (all variants)
 .env*
 !.env.example
+!.env.NODE_ENV.example
 
 # prisma
 /prisma/prisma-postgresql/prisma-postgresql-client-types
