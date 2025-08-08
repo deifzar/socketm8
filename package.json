@@ -8,9 +8,12 @@
   "main": "index.ts",
   "keywords": [],
   "scripts": {
-    "start": "node dist/index.js",
+    "build": "npx tsc --outDir dist --rootDir src",
+    "start": "node dist/app.js",
     "dev": "nodemon --watch ./src  --ext ts --exec 'ts-node ./src/app.ts'",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "prod:build": "npm run build && pnpm dotenv -e .env.production -- npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && pnpm dotenv -e .env.production -- npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && pnpm dotenv -e .env.production -- npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma",
+    "prod:start": "NODE_ENV=production npm start"
   },
   "dependencies": {
     "@prisma/client": "^6.8.2",
@@ -37,6 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
+    "dotenv-cli": "^10.0.0",
     "eslint": "^9.27.0",
     "globals": "^16.3.0",
     "jiti": "^2.5.1",
