@@ -1,17 +1,15 @@
 import { Server } from "socket.io";
 import { AuthenticatedSocket, notificationeventtype } from "../types";
 import { Server as HttpServer } from "http";
-import { runConsumer } from "../rabbitmq/consumer";
+import { runConsumer, shutdownConsumer } from "../rabbitmq/consumer";
 import { DashboardHandler } from "./handlers/DashboardHandler";
 import { ChatRoomHandler } from "./handlers/ChatRoomHandler";
-import { NotificationHandler } from "./handlers/NotificationHandler";
 import { fetchUserByEmail } from "../data";
 
 export class SocketIOServer {
   private io: Server;
   private dashboardHandler: DashboardHandler;
   private chatRoomHandler: ChatRoomHandler;
-  private notificationHandler: NotificationHandler;
 
   constructor(server: HttpServer, corsOrigins?: string[]) {
     this.io = new Server(server, {
@@ -25,7 +23,6 @@ export class SocketIOServer {
 
     this.dashboardHandler = new DashboardHandler();
     this.chatRoomHandler = new ChatRoomHandler();
-    this.notificationHandler = new NotificationHandler();
 
     this.initializeEventHandlers();
     this.startConsumer();
@@ -81,9 +78,9 @@ export class SocketIOServer {
         );
 
         // Join user to their personal room for targeted notifications
-        socket.join(`${socket.userData.id}`);
+        socket.join(`user:${socket.userData.id}`);
         // Join user to their personal role room for targeted notifications
-        socket.join(`${socket.userData.role}`);
+        socket.join(`role:${socket.userData.role}`);
 
         // Dashboard events
         this.dashboardHandler.handleJoinDashboard(socket);
@@ -91,9 +88,7 @@ export class SocketIOServer {
         // Chat room events
         this.chatRoomHandler.handleJoinChatRoom(socket);
         this.chatRoomHandler.handleChatMessage(socket);
-
-        // Notification events
-        this.notificationHandler.handleChatNotification(socket);
+        this.chatRoomHandler.handleChatMentions(socket);
 
         // Connection events
         this.handleDisconnection(socket);
@@ -197,5 +192,27 @@ export class SocketIOServer {
     this.io.engine.on("connection_error", (err) => {
       console.log(`Connection abnormally closed: '${err.code}'/${err.message}`);
     });
+  }
+
+  public async shutdown(): Promise<void> {
+    try {
+      console.log("Shutting down Socket.IO server...");
+
+      // Shutdown RabbitMQ consumer first
+      await shutdownConsumer();
+
+      // Close Socket.IO server
+      await new Promise<void>((resolve) => {
+        this.io.close(() => {
+          console.log("Socket.IO server closed");
+          resolve();
+        });
+      });
+
+      console.log("Socket.IO server shutdown complete");
+    } catch (error) {
+      console.error("Error shutting down Socket.IO server:", error);
+      throw error;
+    }
   }
 }

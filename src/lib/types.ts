@@ -72,8 +72,8 @@ export type chatmessage_mention = {
 export type notification = {
   id?: string;
   userid?: string | null;
-  userrole?: roletypeenum | null;
-  type: notificationeventtype;
+  userrole?: "user" | "admin" | null;
+  type: "message" | "security" | "system_error" | "system_warning";
   message: string;
   metadata?: any;
   read?: boolean;
@@ -81,13 +81,13 @@ export type notification = {
 };
 
 export type notification_toast = {
-  type: notificationeventtype;
+  type: "message" | "security" | "system_error" | "system_warning";
   message: string;
   severity: string;
-  userid?: string;
-  userrole?: roletypeenum;
+  userid?: string | null;
+  userrole?: "user" | "admin" | null;
   relativepath?: string;
-  timestamp: Date;
+  timestamp?: Date;
 };
 export interface TopicMQMessage {
   channel: string;

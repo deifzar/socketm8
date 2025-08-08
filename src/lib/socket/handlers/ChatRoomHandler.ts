@@ -1,12 +1,21 @@
 import {
   type AuthenticatedSocket,
   type chatmessage,
-  notificationeventtype,
+  type chatmessage_mention,
+  type notification,
   roletypeenum,
+  notificationchanneltype,
 } from "../../types";
-import { existNonReadNotificationsInChatRoomForUserRole } from "../../data";
-import { saveMessage } from "../../action";
-import { runProducerForChatMessages } from "../../rabbitmq/producer";
+import {
+  existNonReadNotificationsInChatRoomForUserRole,
+  fetchNonReadUserMentionsInChatRoomBetweenUserIdAndSenderId,
+} from "../../data";
+import { saveMessage, updateNotificationDateById } from "../../action";
+import {
+  runProducerForChatMessages,
+  runProducerForChatMentions,
+} from "../../rabbitmq/producer";
+import { NotificationHelper } from "../../utils/NotificationHelper";
 
 export class ChatRoomHandler {
   public handleJoinChatRoom(socket: AuthenticatedSocket): void {
@@ -34,53 +43,30 @@ export class ChatRoomHandler {
                   `${socket.userData.name} (${socket.userData.email}) joined the chat`
                 );
             } else {
-              console.log(
-                `${socket.userData.email} [${socket.userData.id}]' - Socket: ${socket.id} - Invalid chat room join attempt - missing required fields`
-              );
-              socket.emit("toast-notification", {
-                type: notificationeventtype.error,
-                message: "Missing required fields to join chat room",
-                severity: "",
-                userid: "",
-                userrole: "",
-                relativepath: "",
-                timestamp: new Date().toISOString(),
-              });
-              socket.emit(
-                "connect_error",
-                new Error("Missing required fields to join chat room")
+              NotificationHelper.emitChatRoomError(
+                socket,
+                "MISSING_FIELDS",
+                "Missing required fields to join chat room",
+                { room, inputFields: Object.keys(input) }
               );
             }
           } else {
-            socket.emit("toast-notification", {
-              type: notificationeventtype.error,
-              message: "Failed to join dashboard",
-              severity: "",
-              userid: "",
-              userrole: "",
-              relativepath: "",
-              timestamp: new Date().toISOString(),
-            });
-            socket.emit("connect_error", new Error("Failed to join dashboard"));
-            console.error(`Socket: ${socket.id} - Failed to join dashboard`);
+            NotificationHelper.emitChatRoomError(
+              socket,
+              "AUTH_FAILED",
+              "Failed to join chat room - authentication required",
+              { room }
+            );
           }
         } catch (error) {
-          console.error(
-            `Socket: ${socket.id} - failed to join chat room due to important errors:`,
-            error
-          );
-          socket.emit("toast-notification", {
-            type: notificationeventtype.error,
-            message: "Failed to join chat room due to important errors",
-            severity: "",
-            userid: "",
-            userrole: "",
-            relativepath: "",
-            timestamp: new Date().toISOString(),
-          });
-          socket.emit(
-            "connect_error",
-            "Failed to join chat room due to important errors"
+          NotificationHelper.emitChatRoomError(
+            socket,
+            "INTERNAL_ERROR",
+            "Failed to join chat room due to internal errors",
+            {
+              room,
+              error: error instanceof Error ? error.message : String(error),
+            }
           );
         }
       }
@@ -93,7 +79,7 @@ export class ChatRoomHandler {
       async ({ room, input }: { room: string; input: chatmessage }) => {
         try {
           if (socket.userData) {
-            const message: chatmessage = {
+            const msg: chatmessage = {
               ...input,
               senderid: socket.userData.id,
               senderemail: socket.userData.email,
@@ -102,99 +88,199 @@ export class ChatRoomHandler {
               senderrole: socket.userData.role,
               senderimage: socket.userData.image ?? "",
             };
-            const state = await saveMessage(message);
+            const state = await saveMessage(msg);
             if (state.success) {
-              socket.to(room).emit("messageclient-chatroom", input);
-              console.log(
-                `${socket.userData.email} [${socket.userData.id}]' - Socket: ${socket.id} - Message to room '${room}' from ${input.senderemail}: ${input.message}`
+              socket.to(room).emit("messageclient-chatroom", msg);
+              NotificationHelper.logSuccess(
+                socket,
+                "ChatMessage",
+                `Message sent to room '${room}'`,
+                { room, message: msg.message?.substring(0, 50) + "..." }
               );
-              const mention = this.existMentions(input.message);
+              const mention = this.existMentions(msg.message);
 
               // If mentions, NotificationHandler will create the message notification DB entry for the mentioned user, instead.
               // If no mentions,
               if (!mention) {
                 // Are there already 'non read' messages for this room?
                 const existNonReadNotification =
-                  input.senderrole == roletypeenum.admin
+                  msg.senderrole == roletypeenum.admin
                     ? await existNonReadNotificationsInChatRoomForUserRole(
-                        room,
-                        roletypeenum.user
+                        roletypeenum.user,
+                        room
                       )
                     : await existNonReadNotificationsInChatRoomForUserRole(
-                        room,
-                        roletypeenum.admin
+                        roletypeenum.admin,
+                        room
                       );
                 // if 'non read' messages do not exist, then
                 // create a new message notification DB entry for this room
                 if (!existNonReadNotification) {
-                  await runProducerForChatMessages(room, input);
+                  await runProducerForChatMessages(room, msg);
                 }
               } else {
-                console.log(
-                  `${socket.userData.email} [${socket.userData.id}]' - Socket: ${socket.id} - chat messages have user mentions`
+                NotificationHelper.logSuccess(
+                  socket,
+                  "ChatMessage",
+                  "Message contains user mentions - handled by NotificationHandler",
+                  { room }
                 );
               }
             } else {
-              console.log(
-                `${socket.userData.email} [${socket.userData.id}]' - Socket: ${socket.id} - failed to save the new message:`,
-                state.message,
-                state.errors
-              );
-              socket.emit("toast-notification", {
-                type: notificationeventtype.error,
-                message:
-                  "Failed to save the message due to some errors with the DB",
-                severity: "",
-                userid: "",
-                userrole: "",
-                relativepath: "",
-                timestamp: new Date().toISOString(),
-              });
-              socket.emit(
-                "connect_error",
-                new Error(
-                  "Failed to save the message due to some errors with the DB"
-                )
+              NotificationHelper.emitChatRoomError(
+                socket,
+                "SAVE_FAILED",
+                "Failed to save the message due to database errors",
+                {
+                  room,
+                  errors: state.errors,
+                  message: state.message,
+                }
               );
             }
           } else {
-            console.log(
-              `Socket: ${socket.id} - Failed to save the message due to socket authentication issues`
-            );
-            socket.emit("toast-notification", {
-              type: notificationeventtype.error,
-              message:
-                "Failed to save the message due to socket authentication issues",
-              severity: "",
-              userid: "",
-              userrole: "",
-              relativepath: "",
-              timestamp: new Date().toISOString(),
-            });
-            socket.emit(
-              "connect_error",
-              new Error(
-                "Failed to save the message due to socket authentication issues"
-              )
+            NotificationHelper.emitChatRoomError(
+              socket,
+              "AUTH_FAILED",
+              "Failed to save message - authentication required",
+              { room }
             );
           }
         } catch (error) {
-          console.error(
-            `Socket: ${socket.id} - Failed to save the message due to important errors ocurring in the backend:`,
-            error
+          NotificationHelper.emitChatRoomError(
+            socket,
+            "INTERNAL_ERROR",
+            "Failed to save message due to internal errors",
+            {
+              room,
+              error: error instanceof Error ? error.message : String(error),
+            }
           );
-          socket.emit("toast-notification", {
-            type: notificationeventtype.error,
-            message: "Failed to save the message due to internal errors",
-            severity: "",
-            userid: "",
-            userrole: "",
-            relativepath: "",
-            timestamp: new Date().toISOString(),
-          });
-          socket.emit(
-            "connect_error",
-            new Error("Failed to save the message due to internal errors")
+        }
+      }
+    );
+  }
+
+  public handleChatMentions(socket: AuthenticatedSocket): void {
+    socket.on(
+      "user-mention-chatroom",
+      async ({ room, input }: { room: string; input: chatmessage_mention }) => {
+        try {
+          if (socket.userData) {
+            if (input) {
+              const new_mentions: string[] = [];
+              const old_mentions: string[] = [];
+              for (const userid of input.userIds) {
+                const oldmentions: notification[] =
+                  await fetchNonReadUserMentionsInChatRoomBetweenUserIdAndSenderId(
+                    userid,
+                    socket.userData.id,
+                    input.metadata.room
+                  );
+                // Exist old non read mentions between these two users
+                if (oldmentions.length > 0) {
+                  // update `created_at` column
+                  for (const oldmention of oldmentions) {
+                    if (oldmention.id) {
+                      const update = await updateNotificationDateById(
+                        oldmention.id
+                      );
+                      if (update.success) {
+                        old_mentions.push(userid);
+                      } else {
+                        NotificationHelper.emitMentionError(
+                          socket,
+                          "INTERNAL_ERROR",
+                          "Failed to update the old mentions between users due to database errors",
+                          {
+                            room,
+                            errors: update.errors,
+                            message: update.message,
+                          }
+                        );
+                      }
+                    }
+                  }
+                } else {
+                  new_mentions.push(userid);
+                }
+              }
+              // new mentions between users
+              if (new_mentions.length > 0) {
+                const mention: chatmessage_mention = {
+                  userIds: new_mentions,
+                  metadata: {
+                    ...input.metadata,
+                    senderid: socket.userData.id,
+                    senderemail: socket.userData.email,
+                    sendername: socket.userData.name,
+                    senderimage: socket.userData.image ?? "",
+                  },
+                };
+                await runProducerForChatMentions(room, mention);
+                NotificationHelper.logSuccess(
+                  socket,
+                  "ChatMention",
+                  "Mention notifications sent successfully",
+                  {
+                    room,
+                    mentionedUsers: input.userIds.length,
+                    userIds: input.userIds,
+                  }
+                );
+              }
+              // old mentions between users
+              // notification via email
+              if (old_mentions.length > 0) {
+                const mention: chatmessage_mention = {
+                  userIds: old_mentions,
+                  metadata: {
+                    ...input.metadata,
+                    channeltype: notificationchanneltype.email,
+                    senderid: socket.userData.id,
+                    senderemail: socket.userData.email,
+                    sendername: socket.userData.name,
+                    senderimage: socket.userData.image ?? "",
+                  },
+                };
+                await runProducerForChatMentions(room, mention);
+                NotificationHelper.logSuccess(
+                  socket,
+                  "ChatMention",
+                  "Repeated mentions via email sent successfully",
+                  {
+                    room,
+                    mentionedUsers: input.userIds.length,
+                    userIds: input.userIds,
+                  }
+                );
+              }
+            } else {
+              NotificationHelper.logError(
+                socket,
+                "ChatMention",
+                "Invalid mention data provided",
+                { room }
+              );
+            }
+          } else {
+            NotificationHelper.emitMentionError(
+              socket,
+              "AUTH_FAILED",
+              "Failed to send mention notifications - authentication required",
+              { room }
+            );
+          }
+        } catch (error) {
+          NotificationHelper.emitMentionError(
+            socket,
+            "INTERNAL_ERROR",
+            "Failed to send mention notifications due to internal errors",
+            {
+              room,
+              error: error instanceof Error ? error.message : String(error),
+              input: input?.userIds?.length || 0,
+            }
           );
         }
       }

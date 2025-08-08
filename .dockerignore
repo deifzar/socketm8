@@ -1,0 +1,136 @@
+# Git and version control
+.git
+.gitignore
+.gitattributes
+
+# Environment and secrets
+.env*
+!.env.example
+
+# Node.js
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+.yarn-integrity
+
+# Build outputs and cache
+dist
+build
+.next
+.cache
+.parcel-cache
+.nuxt
+
+# TypeScript
+*.tsbuildinfo
+.tsc-output
+
+# Testing
+coverage
+.nyc_output
+test-results
+.jest
+
+# Documentation and README
+README*
+*.md
+!*.md
+docs/
+.github/
+
+# IDE and editor files
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+lib-cov
+
+# Grunt intermediate storage
+.grunt
+
+# Bower dependency directory
+bower_components
+
+# node-waf configuration
+.lock-wscript
+
+# Optional npm cache directory
+.npm
+
+# Optional eslint cache
+.eslintcache
+
+# Microbundle cache
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
+# Optional REPL history
+.node_repl_history
+
+# Yarn Integrity file
+.yarn-integrity
+
+# dotenv environment variable files
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# Stores VSCode versions used for testing VSCode extensions
+.vscode-test
+
+# yarn v2
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml
+.yarn/install-state.gz
+.pnp.*
+
+# Development tools
+nodemon.json
+.prettierrc*
+.eslintrc*
+eslint.config.*
+jest.config.*
+babel.config.*
+webpack.config.*
+rollup.config.*
+vite.config.*
+
+# Prisma generated files (they are regenerated during build)
+prisma/prisma-postgresql/prisma-postgresql-client-types
+prisma/prisma-mongodb/prisma-mongodb-client-types
+generate/prisma
+prisma/client-types
+
+# Docker files (avoid recursive Docker builds)
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Claude AI files
+CLAUDE.md

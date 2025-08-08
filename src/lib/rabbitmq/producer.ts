@@ -92,10 +92,10 @@ export async function runProducerForChatMessages(
     const metadata = {
       room,
       relativepath: input.relativepath,
-      callerid: input.senderid,
-      callername: input.sendername,
-      calleremail: input.senderemail,
-      callerimage: input.senderimage ?? "",
+      senderid: input.senderid,
+      sendername: input.sendername,
+      senderemail: input.senderemail,
+      senderimage: input.senderimage ?? "",
       severity: "normal",
       channeltype: notificationchanneltype.app,
       eventtype: notificationeventtype.message,
@@ -139,7 +139,7 @@ export async function runProducerForChatMentions(
       for (const userid of input.userIds) {
         const payload: notification = {
           userid,
-          message: `You have new message from ${input.metadata.sendername}`,
+          message: `${input.metadata.sendername} has mentioned you`,
           type: input.metadata.eventtype,
           metadata: JSON.parse(JSON.stringify(input.metadata)),
         };

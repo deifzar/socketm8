@@ -2,12 +2,42 @@ node_modules/
 npm-debug.log
 package-lock.json
 
-.env
+/eslint.config.mts
+
+# Environment files (all variants)
+.env*
+!.env.example
+
 # prisma
 /prisma/prisma-postgresql/prisma-postgresql-client-types
 /prisma/prisma-mongodb/prisma-mongodb-client-types
 generate/prisma
 prisma/client-types
+
+# AI
+CLAUDE.md
+
+# emailtemplates folder
+src/emailtemplates/
+!src/emailtemplates/.gitkeep
+
+# Build/dist directories
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
 
 # AI
 CLAUDE.md

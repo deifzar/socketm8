@@ -15,10 +15,11 @@ const jsonSchema: z.ZodType<Json> = z.lazy(() =>
 
 export const UserSchema = z.object({
   userid: z.string().uuid({ message: "Please enter a valid format." }),
+  userrole: z.enum([roletypeenum.admin, roletypeenum.user]),
 });
 
-const URIPATH = "^(\/[a-z0-9_\\-\\.]+)+$";
-const RELATIVEPATH = "^(?!https?:\/\/)[\w\/\-_.~]+$";
+const URIPATH = "^(/[a-z0-9_\\-\\.#]+)+$";
+// const RELATIVEPATH = "^(?!https?:\/\/)[\w\/\-_.~]+$";
 
 export const MessageSchema = z
   .object({
