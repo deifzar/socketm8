@@ -14,6 +14,9 @@ importers:
       '@types/amqplib':
         specifier: ^0.10.7
         version: 0.10.7
+      '@types/cors':
+        specifier: ^2.8.17
+        version: 2.8.18
       '@types/express':
         specifier: ^5.0.2
         version: 5.0.2
