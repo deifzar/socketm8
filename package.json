@@ -26,6 +26,7 @@
     "cors": "^2.8.5",
     "dompurify": "^3.2.6",
     "dotenv": "^16.5.0",
+    "dotenv-cli": "^10.0.0",
     "express": "^5.1.0",
     "handlebars": "^4.7.8",
     "jsdom": "^26.1.0",
@@ -40,7 +41,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.32.0",
-    "dotenv-cli": "^10.0.0",
     "eslint": "^9.27.0",
     "globals": "^16.3.0",
     "jiti": "^2.5.1",
