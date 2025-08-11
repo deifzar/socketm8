@@ -21,10 +21,10 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 
 # Generate Prisma clients using secret mount
-RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
-  npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
-  npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && \
-  npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
+# RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
+#   npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
+#   npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && \
+#   npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
 
 # Build application
 RUN npm run build
