@@ -8,11 +8,14 @@ WORKDIR /app
 # Install dependencies for native modules (required for some Node.js packages)
 RUN apk add --no-cache python3 make g++ libc6-compat
 
+# Install pnpm globally
+RUN npm install -g pnpm
+
 # Copy package files for dependency installation
 COPY package*.json pnpm-lock.yaml* ./
 
 # Install all dependencies (including dev) for build
-RUN npm ci && npm cache clean --force
+RUN pnpm install --frozen-lockfile
 
 # Copy source code
 COPY . .
@@ -27,7 +30,7 @@ RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
 RUN npm run build
 
 # Remove dev dependencies after build
-RUN npm prune --production
+RUN pnpm prune --prod
 
 # Stage 2: Production runtime stage
 FROM node:22-alpine AS production
@@ -44,10 +47,13 @@ WORKDIR /app
 # Install runtime dependencies only
 RUN apk add --no-cache dumb-init
 
+# Install pnpm globally
+RUN npm install -g pnpm
+
 # Copy package files and install production dependencies
-COPY package*.json ./
-RUN npm ci --only=production && \
-  npm cache clean --force && \
+COPY package*.json pnpm-lock.yaml* ./
+RUN pnpm install --prod --frozen-lockfile && \
+  pnpm store prune && \
   rm -rf /tmp/*
 
 # Copy built application from builder stage
