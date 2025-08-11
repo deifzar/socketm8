@@ -17,19 +17,22 @@ RUN npm ci --only=production && npm cache clean --force
 # Copy source code
 COPY . .
 
-# Generate Prisma clients for both databases
-RUN npx prisma generate --schema=./prisma/prisma-postgresql/schema.prisma
-RUN npx prisma generate --schema=./prisma/prisma-mongodb/schema.prisma
+# Generate Prisma clients using secret mount for database URLs
+# Mount the build database URLs file where Prisma expects it
+RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
+  npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
+  npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && \
+  npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
 
 # Build TypeScript to JavaScript
 RUN npm run build 2>/dev/null || npx tsc --outDir dist --rootDir src
 
 # Stage 2: Production runtime stage
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 # Create non-root user for security
-RUN addgroup -g 1001 -S socketm8 && \
-  adduser -S socketm8 -u 1001 -G socketm8
+RUN addgroup --system -gid 1001 socketm8 && \
+  adduser --system socketm8 -u 1001 -G socketm8
 
 # Set working directory
 WORKDIR /app
