@@ -31,8 +31,8 @@ RUN npm run build 2>/dev/null || npx tsc --outDir dist --rootDir src
 FROM node:22-alpine AS production
 
 # Create non-root user for security
-RUN addgroup --system -gid 1001 socketm8 && \
-  adduser --system socketm8 -u 1001 -G socketm8
+RUN addgroup -g 1001 -S socketm8 && \
+  adduser -S socketm8 -u 1001 -G socketm8
 
 # Set working directory
 WORKDIR /app
