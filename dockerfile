@@ -11,28 +11,32 @@ RUN apk add --no-cache python3 make g++ libc6-compat
 # Copy package files for dependency installation
 COPY package*.json pnpm-lock.yaml* ./
 
-# Install dependencies (including dev dependencies for build)
-RUN npm ci --only=production && npm cache clean --force
+# Install all dependencies (including dev) for build
+RUN npm ci && npm cache clean --force
 
 # Copy source code
 COPY . .
 
-# Generate Prisma clients using secret mount for database URLs
-# Mount the build database URLs file where Prisma expects it
+# Generate Prisma clients using secret mount
 RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
   npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
   npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && \
   npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
 
-# Build TypeScript to JavaScript
-RUN npm run build 2>/dev/null || npx tsc --outDir dist --rootDir src
+# Build application
+RUN npm run build
+
+# Remove dev dependencies after build
+RUN npm prune --production
 
 # Stage 2: Production runtime stage
 FROM node:22-alpine AS production
 
 # Create non-root user for security
 RUN addgroup -g 1001 -S socketm8 && \
-  adduser -S socketm8 -u 1001 -G socketm8
+  adduser -S socketm8 -u 1001 -G socketm8 && \
+  mkdir -p /app/logs && \
+  chown socketm8:socketm8 /app/logs
 
 # Set working directory
 WORKDIR /app
@@ -60,12 +64,12 @@ RUN chown -R socketm8:socketm8 /app
 # Switch to non-root user
 USER socketm8
 
-# Expose the port the app runs on
-EXPOSE 4000
+# Expose the port the app runs on (dynamic via environment variable)
+EXPOSE $PORT
 
-# Health check
+# Health check (dynamic port via environment variable)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:4000/health', (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
+  CMD node -e "const port = process.env.PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
 # Use dumb-init to handle signals properly in containers
 ENTRYPOINT ["dumb-init", "--"]
