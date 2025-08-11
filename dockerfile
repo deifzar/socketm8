@@ -27,7 +27,7 @@ COPY . .
 #   npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
 
 # Build application
-RUN npm run build
+RUN pnpm run build
 
 # Remove dev dependencies after build
 RUN pnpm prune --prod
