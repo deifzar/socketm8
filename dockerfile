@@ -76,11 +76,11 @@ RUN chown -R socketm8:socketm8 /app
 USER socketm8
 
 # Expose the port the app runs on (dynamic via environment variable)
-EXPOSE $PORT
+EXPOSE $SOCKETM8_PORT
 
 # Health check (dynamic port via environment variable)
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD node -e "const port = process.env.PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
+  CMD node -e "const port = process.env.SOCKETM8_PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
 # Use dumb-init and custom entrypoint for Prisma generation
 # ENTRYPOINT ["dumb-init", "--", "docker-entrypoint.sh"]
