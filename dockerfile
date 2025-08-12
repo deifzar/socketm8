@@ -89,7 +89,15 @@ ENTRYPOINT ["dumb-init", "--"]
 
 # Generate Prisma clients (no secret mount needed)
 # Start the application (passed to entrypoint script)
-CMD ["sh", "-c", "npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma && node dist/app.js"]
+CMD ["sh", "-c", "\
+  export PPG_DATABASE_URL=$(cat /run/secrets/postgresql_database_url) && \
+  export PMG_DATABASE_URL=$(cat /run/secrets/mongodb_database_url) && \
+  export RabbitMQ_URL=$(cat /run/secrets/rabbitmq_url) && \
+  export SMTP_USERNAME=$(cat /run/secrets/smtp_username) && \
+  export SMTP_PASSWORD=$(cat /run/secrets/smtp_password) && \
+  npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
+  npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma && \
+  node dist/app.js"]
 
 
 
