@@ -20,8 +20,9 @@ RUN pnpm install --frozen-lockfile
 # Copy source code
 COPY . .
 
-# Generate Prisma clients using secret mount
-# RUN --mount=type=secret,id=build_database_urls,target=/app/.env \
+# Generate Prisma clients using secret mount directly
+# RUN --mount=type=secret,id=build_database_urls,target=/.env \
+#   set -a && . /.env && set +a && \
 #   npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
 #   npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && \
 #   npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
@@ -59,10 +60,14 @@ RUN pnpm install --prod --frozen-lockfile && \
 # Copy built application from builder stage
 COPY --from=builder --chown=socketm8:socketm8 /app/dist ./dist
 COPY --from=builder --chown=socketm8:socketm8 /app/prisma ./prisma
-COPY --from=builder --chown=socketm8:socketm8 /app/node_modules/.prisma ./node_modules/.prisma
+# COPY --from=builder --chown=socketm8:socketm8 /app/node_modules/.prisma ./node_modules/.prisma
 
 # Copy email templates directory from builder stage
 COPY --from=builder --chown=socketm8:socketm8 /app/src/emailtemplates ./src/emailtemplates
+
+# Copy runtime entrypoint script
+# COPY --chown=socketm8:socketm8 docker-entrypoint.sh /usr/local/bin/
+# RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Set ownership of the app directory
 RUN chown -R socketm8:socketm8 /app
@@ -77,8 +82,14 @@ EXPOSE $PORT
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "const port = process.env.PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
-# Use dumb-init to handle signals properly in containers
+# Use dumb-init and custom entrypoint for Prisma generation
+# ENTRYPOINT ["dumb-init", "--", "docker-entrypoint.sh"]
 ENTRYPOINT ["dumb-init", "--"]
 
-# Start the application
-CMD ["node", "dist/app.js"]
+# Generate Prisma clients (no secret mount needed)
+# Start the application (passed to entrypoint script)
+CMD ["sh", "-c", "npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma && npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma && node dist/app.js"]
+
+
+
+# CMD ["node", "dist/app.js"]
