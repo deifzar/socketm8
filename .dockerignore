@@ -125,8 +125,8 @@ rollup.config.*
 vite.config.*
 
 # Prisma generated files (they are regenerated during build)
-prisma/prisma-postgresql/prisma-postgresql-client-types
-prisma/prisma-mongodb/prisma-mongodb-client-types
+# prisma/prisma-postgresql/prisma-postgresql-client-types
+# prisma/prisma-mongodb/prisma-mongodb-client-types
 
 # Docker files (avoid recursive Docker builds)
 Dockerfile*
