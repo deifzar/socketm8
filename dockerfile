@@ -66,8 +66,8 @@ COPY --from=builder --chown=socketm8:socketm8 /app/prisma ./prisma
 COPY --from=builder --chown=socketm8:socketm8 /app/src/emailtemplates ./src/emailtemplates
 
 # Copy runtime entrypoint script
-# COPY --chown=socketm8:socketm8 docker-entrypoint.sh /usr/local/bin/
-# RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+COPY --chown=socketm8:socketm8 docker-entrypoint.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Set ownership of the app directory
 RUN chown -R socketm8:socketm8 /app
@@ -83,22 +83,8 @@ EXPOSE $SOCKETM8_PORT
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "const port = process.env.SOCKETM8_PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
-# Use dumb-init and custom entrypoint for Prisma generation
-# ENTRYPOINT ["dumb-init", "--", "docker-entrypoint.sh"]
-ENTRYPOINT ["dumb-init", "--"]
+# Use dumb-init and custom entrypoint for secret loading and Prisma generation
+ENTRYPOINT ["dumb-init", "--", "docker-entrypoint.sh"]
 
-# Generate Prisma clients (no secret mount needed)
-# Start the application (passed to entrypoint script)
-CMD ["sh", "-c", "\
-  export PPG_DATABASE_URL=$(cat /run/secrets/postgresql_database_url) && \
-  export PMG_DATABASE_URL=$(cat /run/secrets/mongodb_database_url) && \
-  export RabbitMQ_URL=$(cat /run/secrets/rabbitmq_url) && \
-  export SMTP_USERNAME=$(cat /run/secrets/smtp_username) && \
-  export SMTP_PASSWORD=$(cat /run/secrets/smtp_password) && \
-  npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma && \
-  npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma && \
-  node dist/app.js"]
-
-
-
-# CMD ["node", "dist/app.js"]
+# Start the SocketM8 application
+CMD ["node", "dist/app.js"]
