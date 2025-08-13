@@ -84,7 +84,7 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "const port = process.env.SOCKETM8_PORT || '4000'; require('http').get(\`http://localhost:\${port}/health\`, (res) => { process.exit(res.statusCode === 200 ? 0 : 1) }).on('error', () => process.exit(1))"
 
 # Use dumb-init and custom entrypoint for secret loading and Prisma generation
-ENTRYPOINT ["dumb-init", "--", "docker-entrypoint.sh"]
+ENTRYPOINT ["dumb-init", "--", "docker-entrypoint-v2.sh"]
 
 # Start the SocketM8 application
 CMD ["node", "dist/app.js"]
