@@ -47,6 +47,7 @@ fi
 # Generate Prisma clients at runtime (using real database URLs)
 echo "🔧 Generating Prisma clients..."
 npx prisma generate --schema ./prisma/prisma-postgresql/schema.prisma
+npx prisma generate --sql --schema ./prisma/prisma-postgresql/schema.prisma
 npx prisma generate --schema ./prisma/prisma-mongodb/schema.prisma
 echo "✅ Prisma clients generated successfully!"
 

@@ -45,6 +45,8 @@ RUN addgroup -g 1001 -S socketm8 && \
 # Set working directory
 WORKDIR /app
 
+RUN rm .env
+
 # Install runtime dependencies only
 RUN apk add --no-cache dumb-init
 
