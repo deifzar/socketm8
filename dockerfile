@@ -66,8 +66,8 @@ COPY --from=builder --chown=socketm8:socketm8 /app/prisma ./prisma
 COPY --from=builder --chown=socketm8:socketm8 /app/src/emailtemplates ./src/emailtemplates
 
 # Copy runtime entrypoint script
-COPY --chown=socketm8:socketm8 docker-entrypoint.sh /usr/local/bin/
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+COPY --chown=socketm8:socketm8 docker-entrypoint-v2.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/docker-entrypoint-v2.sh
 
 # Set ownership of the app directory
 RUN chown -R socketm8:socketm8 /app
