@@ -45,8 +45,6 @@ RUN addgroup -g 1001 -S socketm8 && \
 # Set working directory
 WORKDIR /app
 
-RUN rm .env
-
 # Install runtime dependencies only
 RUN apk add --no-cache dumb-init
 
@@ -63,6 +61,7 @@ RUN pnpm install --prod --frozen-lockfile && \
 COPY --from=builder --chown=socketm8:socketm8 /app/dist ./dist
 COPY --from=builder --chown=socketm8:socketm8 /app/prisma ./prisma
 # COPY --from=builder --chown=socketm8:socketm8 /app/node_modules/.prisma ./node_modules/.prisma
+RUN rm .env
 
 # Copy email templates directory from builder stage
 COPY --from=builder --chown=socketm8:socketm8 /app/src/emailtemplates ./src/emailtemplates
