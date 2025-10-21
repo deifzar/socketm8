@@ -342,4 +342,5 @@ export async function shutdownConsumer(): Promise<void> {
 }
 
 if (require.main === module) {
+  /* empty */
 }
