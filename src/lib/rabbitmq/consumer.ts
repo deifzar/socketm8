@@ -186,7 +186,8 @@ const handleEmailNotification = async (
   // email
   try {
     if (payload.metadata.relativepath) {
-      const link = process.env.NEXT_BASE_URL + payload.metadata.relativepath;
+      const link =
+        process.env.NEXT_DASHBOARD_URL + payload.metadata.relativepath;
 
       const users: user[] = [];
       // Email to user only
