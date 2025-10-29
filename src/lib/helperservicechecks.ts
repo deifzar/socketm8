@@ -33,23 +33,51 @@ export async function checkMongoDBConnection(): Promise<{
   }
 }
 
+// Add connection pooling/caching
+let cachedRabbitMQHealth: {
+  healthy: boolean;
+  error?: string;
+  timestamp: number;
+} | null = null;
+
+const CACHE_TTL = 10000; // 10 seconds
+
 export async function checkRabbitMQConnection(): Promise<{
   healthy: boolean;
   error?: string;
 }> {
+  // Return cached result if still valid
+  if (
+    cachedRabbitMQHealth &&
+    Date.now() - cachedRabbitMQHealth.timestamp < CACHE_TTL
+  ) {
+    return {
+      healthy: cachedRabbitMQHealth.healthy,
+      error: cachedRabbitMQHealth.error,
+    };
+  }
+
   let connection: amqp.ChannelModel | undefined = undefined;
   try {
     const uriconnection = process.env.RabbitMQ_URL || "amqp://localhost";
     connection = await amqp.connect(uriconnection);
     await connection.close();
+    cachedRabbitMQHealth = { healthy: true, timestamp: Date.now() };
     return { healthy: true };
   } catch (error) {
     if (connection) {
-      await connection.close();
+      try {
+        await connection.close();
+      } catch {
+        /* empty */
+      }
     }
-    return {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    cachedRabbitMQHealth = {
       healthy: false,
-      error: error instanceof Error ? error.message : String(error),
+      error: errorMsg,
+      timestamp: Date.now(),
     };
+    return { healthy: false, error: errorMsg };
   }
 }

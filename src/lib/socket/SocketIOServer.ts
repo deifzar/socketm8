@@ -174,14 +174,39 @@ export class SocketIOServer {
     });
   }
 
-  private startConsumer(): void {
-    runConsumer(this.io)
-      .then(() => {
+  private async startConsumer(): Promise<void> {
+    const maxRetries = 10;
+    const retryDelay = 5000; // 5 seconds
+
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      try {
+        await runConsumer(this.io);
         console.log("RabbitMQ Consumer is running...");
-      })
-      .catch((error) => {
-        console.error("Failed to run RabbitMQ consumer", error);
-      });
+        return;
+      } catch (error) {
+        console.error(
+          `Failed to connect to RabbitMQ (attempt ${attempt}/${maxRetries}):`,
+          error
+        );
+        if (attempt < maxRetries) {
+          console.log(`Retrying in ${retryDelay / 1000} seconds...`);
+          await new Promise((resolve) => setTimeout(resolve, retryDelay));
+        } else {
+          console.error(
+            "Max retries reached. RabbitMQ consumer will not be available."
+          );
+          // Don't throw - allow app to start without RabbitMQ
+        }
+      }
+    }
+
+    // runConsumer(this.io)
+    //   .then(() => {
+    //     console.log("RabbitMQ Consumer is running...");
+    //   })
+    //   .catch((error) => {
+    //     console.error("Failed to run RabbitMQ consumer", error);
+    //   });
   }
 
   public getIO(): Server {
