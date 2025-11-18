@@ -16,6 +16,7 @@ generate/prisma
 prisma/client-types
 
 # AI
+.claude/*
 CLAUDE.md
 
 # emailtemplates folder
