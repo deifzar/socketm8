@@ -9,6 +9,7 @@
 [![Socket.IO](https://img.shields.io/badge/Socket.IO-4.8+-010101?style=flat&logo=socket.io)](https://socket.io/)
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?logo=docker)](dockerfile)
 [![Status](https://img.shields.io/badge/status-active%20development-yellow)](https://github.com/yourusername/socketm8)
+[![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 
 [Features](#features) • [Quick Start](#quick-start) • [Documentation](#documentation) • [Architecture](#architecture) • [API](#socket-events)
 
