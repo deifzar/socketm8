@@ -163,7 +163,7 @@ export class SocketIOServer {
             }
 
             users[socket.userData.id] = {
-              userId: socket.userData.iser,
+              userId: socket.userData.id,
               userData: socket.userData,
               rooms,
             };
